@@ -19,6 +19,12 @@ pipeline {
                 echo 'Running tests...'
             }
         }
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t cicd-foundation:${BUILD_NUMBER} -t cicd-foundation:latest .'
+                sh 'docker images cicd-foundation'
+            }
+        }
     }
 
     post {

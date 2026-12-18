@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    environment {
+        AWS_REGION = 'ap-south-2'
+        ECR_REPO   = 'cicd-foundation'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -23,6 +28,19 @@ pipeline {
             steps {
                 sh 'docker build -t cicd-foundation:${BUILD_NUMBER} -t cicd-foundation:latest .'
                 sh 'docker images cicd-foundation'
+            }
+        }
+        stage('Push to ECR') {
+            steps {
+                sh '''
+                    ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+                    REGISTRY=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+                    aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY
+                    docker tag cicd-foundation:${BUILD_NUMBER} $REGISTRY/$ECR_REPO:${BUILD_NUMBER}
+                    docker tag cicd-foundation:latest $REGISTRY/$ECR_REPO:latest
+                    docker push $REGISTRY/$ECR_REPO:${BUILD_NUMBER}
+                    docker push $REGISTRY/$ECR_REPO:latest
+                '''
             }
         }
     }

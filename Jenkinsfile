@@ -24,6 +24,11 @@ pipeline {
                 echo 'Running tests...'
             }
         }
+        stage('Terraform Compliance') {
+            steps {
+                sh '/opt/checkov/bin/checkov -d terraform --framework terraform --baseline terraform/.checkov.baseline --compact --quiet'
+            }
+        }
         stage('Docker Build') {
             steps {
                 sh 'docker build -t cicd-foundation:${BUILD_NUMBER} -t cicd-foundation:latest .'

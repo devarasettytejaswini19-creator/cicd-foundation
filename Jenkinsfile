@@ -29,10 +29,20 @@ pipeline {
                 sh '/opt/checkov/bin/checkov -d terraform --framework terraform --baseline terraform/.checkov.baseline --compact --quiet'
             }
         }
+        stage('Secret Scan') {
+            steps {
+                sh 'gitleaks git --redact --no-banner .'
+            }
+        }
         stage('Docker Build') {
             steps {
                 sh 'docker build -t cicd-foundation:${BUILD_NUMBER} -t cicd-foundation:latest .'
                 sh 'docker images cicd-foundation'
+            }
+        }
+        stage('Image Scan') {
+            steps {
+                sh 'TMPDIR=/var/tmp trivy image --scanners vuln --severity CRITICAL --ignore-unfixed --parallel 1 --exit-code 1 cicd-foundation:${BUILD_NUMBER}'
             }
         }
         stage('Push to ECR') {
